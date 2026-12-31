@@ -14,6 +14,9 @@ header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 
 input,button{font:inherit;padding:4px 10px}
 canvas{flex:1;min-height:0;width:100%;touch-action:none}
 footer{font-size:.8rem;padding:3px 14px}a{color:var(--sel)}
+main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
+.ta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}.ta label{flex:1 1 240px}
+textarea{display:block;width:100%;box-sizing:border-box;height:6em;font:inherit}#items label{display:block;padding:2px 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -21,10 +24,15 @@ footer{font-size:.8rem;padding:3px 14px}a{color:var(--sel)}
 <header>
 <div id="msg" role="status">Coordinatas centri insere.</div>
 <span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Tabulam arcesse</button></span>
-<span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Ludum incipe</button></span>
+<span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Perge</button></span>
+<span id="review" hidden><button id="back">Redi</button> <button id="begin" disabled>Ludum incipe</button></span>
 <span id="play" hidden><button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
 <span id="done" hidden><button id="zin" aria-label="Amplifica">+</button> <button id="zout" aria-label="Minue">−</button> <button id="again">Ludum novum</button></span>
 </header>
+<main id="list" hidden>
+<div class="ta"><label>Includenda (regexp, una in quaque linea)<textarea id="inc" spellcheck="false"></textarea></label><label>Excludenda (regexp, una in quaque linea)<textarea id="exc" spellcheck="false"></textarea></label></div>
+<div id="items"></div>
+</main>
 <canvas id="c" aria-label="Tabula"></canvas>
 <footer>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)</footer>
 <script>
@@ -36,7 +44,7 @@ const S=p=>{const x=p.x-V.x,y=p.y-V.y,c=Math.cos(V.r),n=Math.sin(V.r);return[W/2
 const world=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left-W/2)/V.k,y=(H/2-e.clientY+r.top)/V.k,c=Math.cos(V.r),n=Math.sin(V.r);return{x:V.x+x*c+y*n,y:V.y-x*n+y*c}};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
-const panel=id=>['load','pick','play','done'].forEach(x=>$(x).hidden=x!==id);
+const panel=id=>['load','pick','review','play','done'].forEach(x=>$(x).hidden=x!==id);
 
 async function fetchRegion(){
   const m=$('ll').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -90,7 +98,7 @@ function build(els,lat,lon,kx,ky){
     if(seen.has(id)||!t.name)continue;seen.add(id);
     if(/^(park|garden|pitch|nature_reserve|track)$/.test(t.leisure)||t.tourism==='information')continue;
     const c=e.center||e,s=t.name.replace(/\s/g,'');
-    if(c.lat!=null&&((s.match(/\p{Nd}/gu)||[]).length*2<s.length)&&(null==s.trim().match(/^(Parking )?Lot .*$/)))builds.push({name:t.name.trim(),p:P(c.lat,c.lon),point:e.type==='node'&&!t.building});
+    if(c.lat!=null&&(s.match(/\p{Nd}/gu)||[]).length*2<s.length)builds.push({name:t.name.trim(),p:P(c.lat,c.lon),point:e.type==='node'&&!t.building});
   }
   // degree >= 3 rules out mere changes of street name
   const xs=[...nodes.values()].filter(v=>v.names.size>1&&v.deg>2).map(v=>({name:[...v.names].sort().join(' × '),p:v.p,maj:v.maj}));
@@ -137,7 +145,34 @@ function choose(){
   $('msg').textContent='Regionem discendam mure vel digito circumscribe.';draw();
 }
 
+let cands=[],chosen=[];
+function review(){
+  mode='review';panel('review');cv.hidden=true;$('list').hidden=false;
+  cands=[...study].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  $('items').replaceChildren(...cands.map(s=>{
+    const row=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';box.onchange=()=>{s.manual=box.checked;refresh()};
+    row.append(box,' '+s.name);s.row=row;s.box=box;return row;
+  }));
+  refresh();
+}
+// rows are updated in place, so a click that blurs a textarea still lands on a live element
+function refresh(){
+  const bad=[];
+  const read=id=>$(id).value.split('\n').filter(l=>l.trim()).flatMap(l=>{try{return[new RegExp(l,'iu')]}catch{bad.push(l);return[]}});
+  const inc=read('inc'),exc=read('exc');
+  for(const s of cands){
+    s.row.hidden=exc.some(r=>r.test(s.name));
+    s.box.checked=s.manual??inc.some(r=>r.test(s.name));
+  }
+  chosen=cands.filter(s=>!s.row.hidden&&s.box.checked);
+  $('begin').disabled=chosen.length<4;
+  $('msg').textContent=`Loca electa: ${chosen.length}`+(chosen.length<4?'. Saltem quattuor requiruntur.':'')+(bad.length?` Expressio vitiosa: ${bad.join(', ')}`:'');
+}
+function showMap(){$('list').hidden=true;cv.hidden=false;resize()}
+function back(){mode='pick';panel('pick');showMap();$('msg').textContent=`Loca selecta: ${study.length}`;draw()}
 function start(){
+  study=chosen;showMap();
   let D=0;for(const a of study)for(const b of study)D=Math.max(D,dist(a,b));
   const rest=shuffle([...study]),active=rest.splice(0,4);
   G={D:D||1,rest,active,start:active[Math.random()*3|0],prev:[]};
@@ -253,7 +288,7 @@ $('zin').onclick=()=>zoom(1.5);$('zout').onclick=()=>zoom(1/1.5);
 $('fetch').onclick=fetchRegion;
 $('ll').onkeydown=e=>{if(e.key==='Enter'&&!$('fetch').disabled)fetchRegion()};
 $('pick').onchange=()=>{select();draw()};
-$('go').onclick=start;$('ok').onclick=submit;$('quit').onclick=end;$('again').onclick=choose;
+$('go').onclick=review;$('back').onclick=back;$('begin').onclick=start;$('inc').onblur=$('exc').onblur=refresh;$('ok').onclick=submit;$('quit').onclick=end;$('again').onclick=choose;
 new ResizeObserver(()=>{resize();draw()}).observe(cv);
 </script>
 </body>
