@@ -6,8 +6,8 @@
 <title>Situs Urbis</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#e8ecea;--ink:#16242f;--faint:#9aa8a8;--guess:#b3261e;--truth:#1d6b4f;--sel:#2f5d8a}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b21;--ink:#dce5e3;--faint:#53656c;--guess:#ff8a7a;--truth:#6fd3a8;--sel:#8bbbe8}}
+:root{color-scheme:light;--bg:#e8ecea;--ink:#16242f;--faint:#9aa8a8;--guess:#b3261e;--truth:#1d6b4f;--sel:#2f5d8a;--cue:#7a5a00}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b21;--ink:#dce5e3;--faint:#53656c;--guess:#ff8a7a;--truth:#6fd3a8;--sel:#8bbbe8;--cue:#e0bd5c}}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px Alegreya,Georgia,serif}
 header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--faint)}
@@ -108,8 +108,8 @@ function inside(p){
 function select(){
   const f=l=>unique(l.filter(s=>inside(s.p)));
   study=[...$('st').checked?f(R.xs):[],...$('bd').checked?f(R.builds):[]];
-  $('go').disabled=study.length<3;
-  if(lasso.length>2)$('msg').textContent=`Loca selecta: ${study.length}`+(study.length<3?'. Saltem tria requiruntur.':'');
+  $('go').disabled=study.length<4;
+  if(lasso.length>2)$('msg').textContent=`Loca selecta: ${study.length}`+(study.length<4?'. Saltem quattuor requiruntur.':'');
 }
 function fit(){resize();V={x:0,y:0,k:Math.min(W,H)/(2*HALF*1.05)}}
 function choose(){
@@ -119,13 +119,15 @@ function choose(){
 
 function start(){
   let D=0;for(const a of study)for(const b of study)D=Math.max(D,dist(a,b));
-  const rest=shuffle([...study]),active=rest.splice(0,3);
+  const rest=shuffle([...study]),active=rest.splice(0,4);
   G={D:D||1,rest,active,start:active[Math.random()*3|0],prev:[]};
   mode='play';panel('play');round();
 }
 function round(){
   const opts=G.active.filter(s=>s!==G.start&&!G.prev.includes(s));
-  Object.assign(G,{dest:opts[Math.random()*opts.length|0],guess:null,shown:false,added:null,next:null,fade:1});
+  Object.assign(G,{dest:opts[Math.random()*opts.length|0],guess:null,shown:false,added:null,next:null,miss:null,fade:1});
+  const near=G.active.filter(s=>s!==G.start&&s!==G.dest).sort((a,b)=>dist(a,G.start)-dist(b,G.start)).slice(0,3);
+  G.cue=near[Math.random()*near.length|0];
   V={x:G.start.x,y:G.start.y,k:V.k};
   $('ok').disabled=true;$('msg').textContent=`Ubi est ${G.dest.name}?`;draw();
 }
@@ -135,8 +137,8 @@ function submit(){
   const right=near===g.dest;
   g.shown=true;$('ok').disabled=true;g.prev=[g.start,g.dest];
   if(right){g.added=g.rest.pop()||null;if(g.added)g.active.push(g.added);g.next=g.added}
-  else{g.start.err++;g.dest.err++;g.next=g.dest}
-  $('msg').textContent=(right?'Recte!':'Erravisti.')+` Error: ${vec(g.dest,g.guess)}.`+(g.added?` Novus locus: ${g.added.name}.`:'');
+  else{g.start.err++;g.dest.err++;g.next=g.dest;g.miss=study.reduce((a,b)=>dist(b,g.guess)<dist(a,g.guess)?b:a)}
+  $('msg').textContent=(right?'Recte!':'Erravisti.')+` Error: ${vec(g.dest,g.guess)}.`+(g.added?` Novus locus: ${g.added.name}.`:'')+(g.miss?` Proximus coniecturae: ${g.miss.name}.`:'');
   draw();
   setTimeout(()=>{if(G!==g||mode!=='play')return;g.next?slide(g):end()},4000);
 }
@@ -179,6 +181,8 @@ function draw(){
     V.k=Math.min(W,H)/(2*G.D);
     const g=G,a=g.fade,keep=g.next||g.start;
     ctx.globalAlpha=a;
+    const gold=css('--cue');
+    dot(g.cue,gold,5);label(g.cue.name,g.cue,gold,true);
     if(g.guess){
       line([g.start,g.guess],red,2);
       const[x,y]=S(g.guess),[x0,y0]=S(g.start),t=Math.atan2(y-y0,x-x0);
@@ -188,7 +192,8 @@ function draw(){
     }
     if(g.shown){
       ctx.setLineDash([5,4]);line([g.guess,g.dest],green,2);ctx.setLineDash([]);
-      for(const s of[g.start,g.dest,g.added])if(s&&s!==keep){dot(s,s===g.start?ink:green);label(s.name,s,s===g.start?ink:green,true)}
+      for(const s of[g.start,g.dest,g.added])if(s&&s!==keep&&s!==g.cue){dot(s,s===g.start?ink:green);label(s.name,s,s===g.start?ink:green,true)}
+      if(g.miss&&![g.start,g.cue,keep].includes(g.miss)){dot(g.miss,red);label(g.miss.name,g.miss,red,true)}
     }
     ctx.globalAlpha=1;
     dot(keep,g.shown?sel:ink,7);label(keep.name,keep,g.shown?sel:ink,true);
