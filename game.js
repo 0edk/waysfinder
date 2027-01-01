@@ -24,16 +24,16 @@ const panel=id=>['load','pick','review','play','done'].forEach(x=>$(x).hidden=x!
 async function fetchRegion(){
   const m=$('ll').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
   if(!m||Math.abs(m[1])>85||Math.abs(m[2])>180)
-    return $('msg').textContent='Coordinatae non intelleguntur.';
+    return $('msg').textContent="Couldn't parse coordinates";
   if(location.protocol==='file:')
-    return $('msg').textContent='Paginam per HTTP praebe, non ex fasciculo: Overpass caput Referer postulat.';
+    return $('msg').textContent='Must access game over HTTP(S) to fetch from Overpass';
   const lat=+m[1],lon=+m[2],kx=111320*Math.cos(lat*Math.PI/180),ky=110540;
   const box=[lat-HALF/ky,lon-HALF/kx,lat+HALF/ky,lon+HALF/kx].map(n=>n.toFixed(5)).join();
   const q=`[out:json][timeout:60][bbox:${box}];
 way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|road|service|busway)$"][name];out geom;
 (nwr[name][building];nwr[name][~"^(amenity|shop|tourism|leisure|office|craft|healthcare|historic)$"~"."][!highway];);out center;
 (way[building];relation[building];);out geom;`;
-  $('fetch').disabled=true;$('msg').textContent='Tabula arcessitur…';
+  $('fetch').disabled=true;$('msg').textContent='Fetching map ...';
   try{
     let cache,data;const key=new URL('osm-cache/v2/'+box,location.href).href;
     try{
@@ -47,7 +47,7 @@ way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residentia
         {method:'POST',body:new URLSearchParams({data:q})}
       );
       if(!r.ok)throw Error([429,504].includes(r.status)?
-        'Servitor occupatus est. Paulo post iterum conare.':
+        "Overpass API down or ratelimited":
         'HTTP '+r.status);
       data=await r.json();
       if(data.remark)throw Error(data.remark);
@@ -55,7 +55,7 @@ way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residentia
     }
     build(data.elements,lat,lon,kx,ky);
     choose();
-  }catch(e){$('msg').textContent='Tabula arcessi non potuit. '+e.message}
+  }catch(e){$('msg').textContent="Couldn't get map data: "+e.message}
   $('fetch').disabled=false;
 }
 
@@ -146,13 +146,13 @@ function select(){
   study=[...f(R.xs),...f(R.builds)].filter(s=>on.has(s.cat));
   $('go').disabled=study.length<4;
   if(lasso.length>2)
-    $('msg').textContent=`Loca selecta: ${study.length}`+
-      (study.length<4?'. Saltem quattuor requiruntur.':'');
+    $('msg').textContent=`${study.length} sites picked for study`+
+      (study.length<4?'. At least four needed.':'');
 }
 function fit(){resize();V={x:0,y:0,k:Math.min(W,H)/(2*HALF*1.05),r:0}}
 function choose(){
   mode='pick';G=null;lasso=[];study=[];panel('pick');$('go').disabled=true;fit();
-  $('msg').textContent='Regionem discendam mure vel digito circumscribe.';draw();
+  $('msg').textContent='Draw the border of the region to study with mouse or finger.';draw();
 }
 
 let cands=[],chosen=[];
@@ -179,13 +179,13 @@ function refresh(){
   }
   chosen=cands.filter(s=>!s.row.hidden&&s.box.checked);
   $('begin').disabled=chosen.length<4;
-  $('msg').textContent=`Loca electa: ${chosen.length}`+
-    (chosen.length<4?'. Saltem quattuor requiruntur.':'')+
-    (bad.length?` Expressio vitiosa: ${bad.join(', ')}`:'');
+  $('msg').textContent=`${chosen.length} sites picked for study`+
+    (chosen.length<4?'. At least four needed.':'')+
+    (bad.length?` Invalid regexps: ${bad.join(', ')}`:'');
 }
 function showMap(){$('list').hidden=true;cv.hidden=false;resize()}
 function back(){
-  mode='pick';panel('pick');showMap();$('msg').textContent=`Loca selecta: ${study.length}`;draw()
+  mode='pick';panel('pick');showMap();$('msg').textContent=`${study.length} sites picked for study`;draw()
 }
 function start(){
   study=chosen;showMap();
@@ -209,7 +209,7 @@ function round(){
   $('ok').disabled=true;
   $('ans').value='';
   $('ans').disabled=false;
-  $('msg').textContent=`Ubi est ${G.dest.name}?`;
+  $('msg').textContent=`Where's ${G.dest.name} relative to ${G.start.name}?`;
   draw();
 }
 function submit(){
@@ -229,9 +229,9 @@ function submit(){
     g.next=g.dest;g.miss=g.named||study.reduce((a,b)=>dist(b,g.guess)<dist(a,g.guess)?b:a);
     if(g.miss===g.dest)g.miss=null
   }
-  $('msg').textContent=(right?'Recte!':'Erravisti.')+
-    (g.added?` Novus locus: ${g.added.name}.`:'')+
-    (g.miss?` Proximus coniecturae: ${g.miss.name}.`:'');
+  $('msg').textContent=(right?'Correct!':'Wrong.')+
+    (g.added?` New site: ${g.added.name}.`:'')+
+    (g.miss?` ${g.miss.name} was closest to your guess.`:'');
   draw();
   setTimeout(()=>{if(G!==g||mode!=='play')return;g.next?slide(g):end()},4000);
 }
@@ -248,7 +248,7 @@ function slide(g){
 }
 function end(){
   mode='done';panel('done');fit();
-  $('msg').textContent=`Ludus finitus. Loca activa: ${G.active.length}. Numerus in circulo errores monstrat.`;draw();
+  $('msg').textContent=`${G.active.length} sites studied. Circled numbers show how many mistakes you made with each site.`;draw();
 }
 
 // vector from b to a, as "bearing, compass point, distance"

@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Situs Urbis</title>
+        <title>Local navigation practice</title>
         <style>
             :root{color-scheme:light;--bg:#e8ecea;--ink:#16242f;--faint:#9aa8a8;--guess:#b3261e;--truth:#1d6b4f;--sel:#2f5d8a;--cue:#7a5a00}
             @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b21;--ink:#dce5e3;--faint:#53656c;--guess:#ff8a7a;--truth:#6fd3a8;--sel:#8bbbe8;--cue:#e0bd5c}}
@@ -22,18 +22,18 @@
     </head>
     <body>
         <header>
-            <div id="msg" role="status">Coordinatas centri insere.</div>
-            <span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Tabulam arcesse</button></span>
-            <span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Perge</button></span>
-            <span id="review" hidden><button id="back">Redi</button> <button id="begin" disabled>Ludum incipe</button></span>
-            <span id="play" hidden><input id="ans" list="names" placeholder="Vel nomen loci" aria-label="Nomen loci"><datalist id="names"></datalist> <button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
-            <span id="done" hidden><button id="zin" aria-label="Amplifica">+</button> <button id="zout" aria-label="Minue">−</button> <button id="again">Ludum novum</button></span>
+            <div id="msg" role="status">Input central latitude and longitude:</div>
+            <span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Load map</button></span>
+            <span id="pick" hidden><span>Street intersections (of however many major roads): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Buildings and amenities: <label><input type="checkbox" value="b" checked> independent</label> <label><input type="checkbox" value="f" checked> in another building</label></span> <button id="go" disabled>Next</button></span>
+            <span id="review" hidden><button id="back">Back</button> <button id="begin" disabled>Start game</button></span>
+            <span id="play" hidden><input id="ans" list="names" placeholder="or name a site along the way" aria-label="Site name"><datalist id="names"></datalist> <button id="ok" disabled>Check</button> <button id="quit">Quit</button></span>
+            <span id="done" hidden><button id="zin" aria-label="Zoom in">+</button> <button id="zout" aria-label="Zoom out">−</button> <button id="again">New game</button></span>
         </header>
         <main id="list" hidden>
-            <div class="ta"><label>Includenda (regexp, una in quaque linea)<textarea id="inc" spellcheck="false"></textarea></label><label>Excludenda (regexp, una in quaque linea)<textarea id="exc" spellcheck="false"></textarea></label></div>
+            <div class="ta"><label>Site names to include (regexps, one per line)<textarea id="inc" spellcheck="false"></textarea></label><label>Site names to discard (regexps, one per line)<textarea id="exc" spellcheck="false"></textarea></label></div>
             <div id="items"></div>
         </main>
-        <canvas id="c" aria-label="Tabula"></canvas>
+        <canvas id="c" aria-label="Map"></canvas>
         <footer>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)</footer>
         <script src="game.js"></script>
     </body>
