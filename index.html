@@ -26,7 +26,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:6em;font:inherit}
 <span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Tabulam arcesse</button></span>
 <span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Perge</button></span>
 <span id="review" hidden><button id="back">Redi</button> <button id="begin" disabled>Ludum incipe</button></span>
-<span id="play" hidden><button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
+<span id="play" hidden><input id="ans" list="names" placeholder="Vel nomen loci" aria-label="Nomen loci"><datalist id="names"></datalist> <button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
 <span id="done" hidden><button id="zin" aria-label="Amplifica">+</button> <button id="zout" aria-label="Minue">−</button> <button id="again">Ludum novum</button></span>
 </header>
 <main id="list" hidden>
@@ -173,6 +173,7 @@ function showMap(){$('list').hidden=true;cv.hidden=false;resize()}
 function back(){mode='pick';panel('pick');showMap();$('msg').textContent=`Loca selecta: ${study.length}`;draw()}
 function start(){
   study=chosen;showMap();
+  $('names').replaceChildren(...study.map(s=>new Option(s.name)));
   let D=0;for(const a of study)for(const b of study)D=Math.max(D,dist(a,b));
   const rest=shuffle([...study]),active=rest.splice(0,4);
   G={D:D||1,rest,active,start:active[Math.random()*3|0],prev:[]};
@@ -180,19 +181,24 @@ function start(){
 }
 function round(){
   const opts=G.active.filter(s=>s!==G.start&&!G.prev.includes(s));
-  Object.assign(G,{dest:opts[Math.random()*opts.length|0],guess:null,shown:false,added:null,next:null,miss:null,fade:1});
+  Object.assign(G,{dest:opts[Math.random()*opts.length|0],guess:null,named:null,shown:false,added:null,next:null,miss:null,fade:1});
   const near=G.active.filter(s=>s!==G.start&&s!==G.dest).sort((a,b)=>dist(a,G.start)-dist(b,G.start)).slice(0,3);
-  G.cues=shuffle(near).slice(0,2);
+  G.cues=shuffle(near).slice(0,1);
   V={x:G.start.x,y:G.start.y,k:V.k,r:Math.random()*2*Math.PI};
-  $('ok').disabled=true;$('msg').textContent=`Ubi est ${G.dest.name}?`;draw();
+  $('ok').disabled=true;$('ans').value='';$('ans').disabled=false;$('msg').textContent=`Ubi est ${G.dest.name}?`;draw();
 }
 function submit(){
-  if(!G?.guess||G.shown)return;
-  const g=G,ang=p=>Math.atan2(p.x-g.start.x,p.y-g.start.y),d=ang(g.guess)-ang(g.dest);
-  const right=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))<=Math.PI/18;
-  g.shown=true;$('ok').disabled=true;g.prev=[g.start,g.dest];
+  if(mode!=='play'||G.shown||!(G.guess||G.named))return;
+  const g=G,d=dist(g.start,g.dest);
+  let right;
+  if(g.named)right=dist(g.named,{x:(g.start.x+g.dest.x)/2,y:(g.start.y+g.dest.y)/2})<=d/4;
+  else{
+    const ang=p=>Math.atan2(p.x-g.start.x,p.y-g.start.y),turn=ang(g.guess)-ang(g.dest),r=dist(g.start,g.guess)/d;
+    right=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<=Math.PI/18&&r>=.5&&r<=2;
+  }
+  g.shown=true;$('ok').disabled=true;$('ans').disabled=true;g.prev=[g.start,g.dest];
   if(right){g.added=g.rest.pop()||null;if(g.added)g.active.push(g.added);g.next=g.added}
-  else{g.start.err++;g.dest.err++;g.next=g.dest;g.miss=study.reduce((a,b)=>dist(b,g.guess)<dist(a,g.guess)?b:a);if(g.miss===g.dest)g.miss=null}
+  else{for(const q of[g.start,g.dest,...g.cues])q.err++;g.next=g.dest;g.miss=g.named||study.reduce((a,b)=>dist(b,g.guess)<dist(a,g.guess)?b:a);if(g.miss===g.dest)g.miss=null}
   $('msg').textContent=(right?'Recte!':'Erravisti.')+(g.added?` Novus locus: ${g.added.name}.`:'')+(g.miss?` Proximus coniecturae: ${g.miss.name}.`:'');
   draw();
   setTimeout(()=>{if(G!==g||mode!=='play')return;g.next?slide(g):end()},4000);
@@ -212,6 +218,11 @@ function end(){
   $('msg').textContent=`Ludus finitus. Loca activa: ${G.active.length}. Numerus in circulo errores monstrat.`;draw();
 }
 
+// vector from b to a, as "bearing, compass point, distance"
+function vec(a,b){
+  const deg=Math.round((Math.atan2(a.x-b.x,a.y-b.y)*180/Math.PI+360)%360)%360;
+  return `${deg}° ${['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]}, ${(dist(a,b)/1000).toFixed(2)} km`;
+}
 function dot(p,color,r=6){const[x,y]=S(p);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 function line(pts,color,w=1){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](...S(p)));ctx.stroke()}
 let boxes=[];
@@ -238,7 +249,7 @@ function draw(){
       const[x,y]=S(g.guess),[x0,y0]=S(g.start),t=Math.atan2(y-y0,x-x0);
       ctx.fillStyle=red;ctx.beginPath();ctx.moveTo(x,y);
       for(const s of[-.45,.45])ctx.lineTo(x-12*Math.cos(t+s),y-12*Math.sin(t+s));
-      ctx.fill();label(`${(dist(g.guess,g.start)/1000).toFixed(2)} km`,g.guess,red,true);
+      ctx.fill();label(vec(g.guess,g.start),g.guess,red,true);
     }
     if(g.shown){
       for(const s of[g.start,g.dest,g.added])if(s&&s!==keep&&!g.cues.includes(s)){dot(s,s===g.start?ink:green);label(s.name,s,s===g.start?ink:green,true)}
@@ -272,7 +283,7 @@ cv.onpointerdown=e=>{
   if(mode==='pick'){drag=true;lasso=[world(e)]}
   else if(mode==='done')drag={x:e.clientX,y:e.clientY};
   else if(mode==='play'&&!G.shown){
-    const p=world(e);G.guess=p;$('ok').disabled=false;draw();
+    const p=world(e);G.guess=p;G.named=null;$('ans').value='';$('ok').disabled=false;draw();
   }
 };
 cv.onpointermove=e=>{
@@ -288,6 +299,13 @@ $('zin').onclick=()=>zoom(1.5);$('zout').onclick=()=>zoom(1/1.5);
 $('fetch').onclick=fetchRegion;
 $('ll').onkeydown=e=>{if(e.key==='Enter'&&!$('fetch').disabled)fetchRegion()};
 $('pick').onchange=()=>{select();draw()};
+$('ans').oninput=()=>{
+  const v=$('ans').value.trim().toLowerCase();
+  G.named=study.find(s=>s.name.toLowerCase()===v)||null;
+  if(v)G.guess=null;
+  $('ok').disabled=!(G.named||G.guess);draw();
+};
+$('ans').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('go').onclick=review;$('back').onclick=back;$('begin').onclick=start;$('inc').onblur=$('exc').onblur=refresh;$('ok').onclick=submit;$('quit').onclick=end;$('again').onclick=choose;
 new ResizeObserver(()=>{resize();draw()}).observe(cv);
 </script>
