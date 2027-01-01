@@ -22,7 +22,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
 const panel=id=>['load','pick','review','play','done'].forEach(x=>$(x).hidden=x!==id);
 
 async function fetchRegion(){
-  const m=$('ll').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  const m=$('ll').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s\/]\s*(-?\d+(?:\.\d+)?)\s*$/);
   if(!m||Math.abs(m[1])>85||Math.abs(m[2])>180)
     return $('msg').textContent="Couldn't parse coordinates";
   if(location.protocol==='file:')
@@ -220,7 +220,7 @@ function submit(){
   else{
     const ang=p=>Math.atan2(p.x-g.start.x,p.y-g.start.y),
       turn=ang(g.guess)-ang(g.dest),r=dist(g.start,g.guess)/d;
-    right=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<=Math.PI/18&&r>=.5&&r<=2;
+    right=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<=Math.PI/9&&r>=.5&&r<=2;
   }
   g.shown=true;$('ok').disabled=true;$('ans').disabled=true;g.prev=[g.start,g.dest];
   if(right){g.added=g.rest.pop()||null;if(g.added)g.active.push(g.added);g.next=g.added}
@@ -233,7 +233,7 @@ function submit(){
     (g.added?` New site: ${g.added.name}.`:'')+
     (g.miss?` ${g.miss.name} was closest to your guess.`:'');
   draw();
-  setTimeout(()=>{if(G!==g||mode!=='play')return;g.next?slide(g):end()},4000);
+  setTimeout(()=>{if(G!==g||mode!=='play')return;g.next?slide(g):end()},g.miss?5000:2000);
 }
 function slide(g){
   const from=g.start,t0=performance.now(),
