@@ -1,40 +1,40 @@
 <!doctype html>
-<html lang="la">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Situs Urbis</title>
-<style>
-:root{color-scheme:light;--bg:#e8ecea;--ink:#16242f;--faint:#9aa8a8;--guess:#b3261e;--truth:#1d6b4f;--sel:#2f5d8a;--cue:#7a5a00}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b21;--ink:#dce5e3;--faint:#53656c;--guess:#ff8a7a;--truth:#6fd3a8;--sel:#8bbbe8;--cue:#e0bd5c}}
-html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px sans-serif}
-header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--faint)}
-#msg{flex:1 1 100%;font-size:1.25rem;font-weight:700;min-height:1.4em}
-input,button{font:inherit;padding:4px 10px}
-canvas{flex:1;min-height:0;width:100%;touch-action:none}
-footer{font-size:.8rem;padding:3px 14px}a{color:var(--sel)}
-main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
-.ta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}.ta label{flex:1 1 240px}
-textarea{display:block;width:100%;box-sizing:border-box;height:6em;font:inherit}#items label{display:block;padding:2px 0}
-[hidden]{display:none!important}
-</style>
-</head>
-<body>
-<header>
-<div id="msg" role="status">Coordinatas centri insere.</div>
-<span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Tabulam arcesse</button></span>
-<span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Perge</button></span>
-<span id="review" hidden><button id="back">Redi</button> <button id="begin" disabled>Ludum incipe</button></span>
-<span id="play" hidden><input id="ans" list="names" placeholder="Vel nomen loci" aria-label="Nomen loci"><datalist id="names"></datalist> <button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
-<span id="done" hidden><button id="zin" aria-label="Amplifica">+</button> <button id="zout" aria-label="Minue">−</button> <button id="again">Ludum novum</button></span>
-</header>
-<main id="list" hidden>
-<div class="ta"><label>Includenda (regexp, una in quaque linea)<textarea id="inc" spellcheck="false"></textarea></label><label>Excludenda (regexp, una in quaque linea)<textarea id="exc" spellcheck="false"></textarea></label></div>
-<div id="items"></div>
-</main>
-<canvas id="c" aria-label="Tabula"></canvas>
-<footer>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)</footer>
-<script src="game.js"></script>
-</body>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Situs Urbis</title>
+        <style>
+            :root{color-scheme:light;--bg:#e8ecea;--ink:#16242f;--faint:#9aa8a8;--guess:#b3261e;--truth:#1d6b4f;--sel:#2f5d8a;--cue:#7a5a00}
+            @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b21;--ink:#dce5e3;--faint:#53656c;--guess:#ff8a7a;--truth:#6fd3a8;--sel:#8bbbe8;--cue:#e0bd5c}}
+            html,body{height:100%;margin:0}
+            body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px sans-serif}
+            header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--faint)}
+            #msg{flex:1 1 100%;font-size:1.25rem;font-weight:700;min-height:1.4em}
+            input,button{font:inherit;padding:4px 10px}
+            canvas{flex:1;min-height:0;width:100%;touch-action:none}
+            footer{font-size:.8rem;padding:3px 14px}a{color:var(--sel)}
+            main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
+            .ta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}.ta label{flex:1 1 240px}
+            textarea{display:block;width:100%;box-sizing:border-box;height:6em;font:inherit}#items label{display:block;padding:2px 0}
+            [hidden]{display:none!important}
+        </style>
+    </head>
+    <body>
+        <header>
+            <div id="msg" role="status">Coordinatas centri insere.</div>
+            <span id="load"><input id="ll" placeholder="51.5074, -0.1278" aria-label="Latitudo, longitudo"> <button id="fetch">Tabulam arcesse</button></span>
+            <span id="pick" hidden><span>Compita (viae maiores): <label><input type="checkbox" value="x0" checked> 0</label> <label><input type="checkbox" value="x1" checked> 1</label> <label><input type="checkbox" value="x2" checked> 2+</label></span> <span>Aedificia: <label><input type="checkbox" value="b" checked> per se stantia</label> <label><input type="checkbox" value="f" checked> in aedificio sita</label></span> <button id="go" disabled>Perge</button></span>
+            <span id="review" hidden><button id="back">Redi</button> <button id="begin" disabled>Ludum incipe</button></span>
+            <span id="play" hidden><input id="ans" list="names" placeholder="Vel nomen loci" aria-label="Nomen loci"><datalist id="names"></datalist> <button id="ok" disabled>Confirma</button> <button id="quit">Desine</button></span>
+            <span id="done" hidden><button id="zin" aria-label="Amplifica">+</button> <button id="zout" aria-label="Minue">−</button> <button id="again">Ludum novum</button></span>
+        </header>
+        <main id="list" hidden>
+            <div class="ta"><label>Includenda (regexp, una in quaque linea)<textarea id="inc" spellcheck="false"></textarea></label><label>Excludenda (regexp, una in quaque linea)<textarea id="exc" spellcheck="false"></textarea></label></div>
+            <div id="items"></div>
+        </main>
+        <canvas id="c" aria-label="Tabula"></canvas>
+        <footer>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)</footer>
+        <script src="game.js"></script>
+    </body>
 </html>
